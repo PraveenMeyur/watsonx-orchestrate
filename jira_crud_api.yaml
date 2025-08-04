@@ -1,0 +1,128 @@
+openapi: 3.0.0
+info:
+  title: Jira Issue Management API
+  version: "1.0.2"
+  description: |
+    CRUD operations for Jira issues.
+    
+servers:
+  - url: https://jira-proxy-4cydzt.5sc6y6-2.usa-e2.cloudhub.io
+    description: Base path
+      
+components:
+  securitySchemes:
+    basicAuth:
+        type: http
+        scheme: basic
+  schemas:
+    CreateIssueRequest:
+      type: object
+      properties:
+        fields:
+          type: object
+          properties:
+            project:
+              type: object
+              properties:
+                key:
+                  type: string
+            summary:
+              type: string
+            description:
+              type: string
+            issuetype:
+              type: object
+              properties:
+                name:
+                  type: string
+          required: [project, summary, issuetype]
+    UpdateIssueRequest:
+      type: object
+      properties:
+        fields:
+          type: object
+          additionalProperties: true
+    IssueResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        key:
+          type: string
+        fields:
+          type: object
+          additionalProperties: true
+
+paths:
+  /rest/api/3/issue:
+    post:
+      summary: Create a new Jira issue
+      operationId: createIssue
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateIssueRequest'
+      responses:
+        '201':
+          description: Issue created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueResponse'
+      security:
+        - basicAuth: []
+  /rest/api/3/issue/{issueIdOrKey}:
+    get:
+      summary: Retrieve a Jira issue by key or ID
+      operationId: getIssue
+      parameters:
+        - name: issueIdOrKey
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Issue retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueResponse'
+      security:
+        - basicAuth: []
+    put:
+      summary: Update an existing Jira issue
+      operationId: updateIssue
+      parameters:
+        - name: issueIdOrKey
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateIssueRequest'
+      responses:
+        '204':
+          description: Issue updated successfully
+      security:
+        - basicAuth: []
+    delete:
+      summary: Delete a Jira issue
+      operationId: deleteIssue
+      parameters:
+        - name: issueIdOrKey
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Issue deleted successfully
+      security:
+        - basicAuth: []

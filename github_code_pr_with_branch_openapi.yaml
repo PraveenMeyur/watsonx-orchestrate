@@ -1,0 +1,190 @@
+
+openapi: 3.0.0
+info:
+  title: GitHub Code Automation API (with Branch Support)
+  version: 1.1.0
+  description: |
+    Allows an agent to read a file, update its content, create a branch, and create a pull request in a GitHub repository.
+
+servers:
+  - url: https://api.github.com
+    description: GitHub Public API
+
+components:
+  securitySchemes:
+    tokenAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    FileContentResponse:
+      type: object
+      properties:
+        content:
+          type: string
+        encoding:
+          type: string
+        sha:
+          type: string
+        path:
+          type: string
+        name:
+          type: string
+        download_url:
+          type: string
+    UpdateFileRequest:
+      type: object
+      required: [message, content, sha, branch]
+      properties:
+        message:
+          type: string
+        content:
+          type: string
+          description: Base64-encoded file content
+        sha:
+          type: string
+          description: SHA of the existing file
+        branch:
+          type: string
+    CreatePRRequest:
+      type: object
+      required: [title, head, base]
+      properties:
+        title:
+          type: string
+        head:
+          type: string
+          description: The name of the branch where your changes are implemented
+        base:
+          type: string
+          description: The name of the branch you want the changes pulled into
+        body:
+          type: string
+    CreateBranchRequest:
+      type: object
+      required: [ref, sha]
+      properties:
+        ref:
+          type: string
+          description: e.g., refs/heads/my-new-branch
+        sha:
+          type: string
+          description: Commit SHA to base the branch on
+
+paths:
+  /repos/{owner}/{repo}/contents/{path}:
+    get:
+      summary: Get file contents
+      operationId: getFileContents
+      parameters:
+        - name: owner
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: repo
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: path
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: ref
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: File retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileContentResponse'
+      security:
+        - tokenAuth: []
+    put:
+      summary: Update file contents
+      operationId: updateFileContents
+      parameters:
+        - name: owner
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: repo
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: path
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateFileRequest'
+      responses:
+        '200':
+          description: File updated successfully
+      security:
+        - tokenAuth: []
+  /repos/{owner}/{repo}/git/refs:
+    post:
+      summary: Create a new branch
+      operationId: createBranch
+      parameters:
+        - name: owner
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: repo
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBranchRequest'
+      responses:
+        '201':
+          description: Branch created successfully
+      security:
+        - tokenAuth: []
+  /repos/{owner}/{repo}/pulls:
+    post:
+      summary: Create a pull request
+      operationId: createPullRequest
+      parameters:
+        - name: owner
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: repo
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePRRequest'
+      responses:
+        '201':
+          description: Pull request created successfully
+      security:
+        - tokenAuth: []
